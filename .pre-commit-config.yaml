@@ -24,14 +24,15 @@ repos:
     rev: 1.9.4
     hooks:
       - id: bandit
-        args: [-r, src, --skip, B101]
+        args: [-r, src, --config, pyproject.toml, --skip, B101]
         exclude: ^(tests|.*_test\.py)$
+        pass_filenames: false
 
   - repo: local
     hooks:
       - id: mypy
         name: mypy (strict)
-        entry: mypy src
+        entry: python -m mypy src
         language: system
         types: [python]
         pass_filenames: false
@@ -39,7 +40,7 @@ repos:
 
       - id: pytest
         name: pytest
-        entry: pytest -q --no-cov
+        entry: python -m pytest -q --no-cov
         language: system
         types: [python]
         pass_filenames: false

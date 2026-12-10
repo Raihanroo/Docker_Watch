@@ -86,7 +86,7 @@ jobs:
       - name: Generate SBOM
         run: |
           pip install cyclonedx-bom
-          cyclonedx-py environment --output-format json --outfile sbom.json
+          cyclonedx-py environment --output-format JSON --output-file sbom.json
 
       - name: Upload SBOM
         uses: actions/upload-artifact@v4

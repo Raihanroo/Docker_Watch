@@ -101,3 +101,6 @@ daemon.log
 SBOM*.json
 *.sbom.json
 provenance.json
+
+
+canvas_

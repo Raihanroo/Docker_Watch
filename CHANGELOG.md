@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-09
+## [0.1.0] - 2026-12-10
 
 ### Added
 
@@ -42,5 +42,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dependency audit, a secret scan and a build with artefact inspection.
 - Trusted publishing to PyPI from a tagged release.
 
-[Unreleased]: https://github.com/Raihanroo/docker-watch/compare/v0.1.0...HEAD
+### Fixed
+
+- The PID probe no longer terminates the process it inspects on Windows; the
+  process list is queried instead of signalling the PID.
+- The daemon log descriptor is closed in the parent after the child is spawned,
+  so the log file is never held open by two processes.
+- String enums are Python 3.10 compatible.
+- Numeric Telegram chat IDs are coerced before use, and token redaction
+  covers the whole credential.
+- CPU percentage and the fake event-store clock compute correctly.
+- The built artefacts are scanned with the repository's own secret scanner
+  instead of a substring list, so documented environment variable names are
+  no longer reported as leaked credentials.
+
 [0.1.0]: https://github.com/Raihanroo/docker-watch/releases/tag/v0.1.0

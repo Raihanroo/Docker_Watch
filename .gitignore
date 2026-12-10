@@ -102,5 +102,4 @@ SBOM*.json
 *.sbom.json
 provenance.json
 
-
-canvas_
+`canvas_*`

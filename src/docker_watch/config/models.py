@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from docker_watch.domain.models import Threshold
 
@@ -39,6 +39,16 @@ class TelegramSettings(BaseModel):
 
     token: str = Field(default="", description="Bot token, or ${VAR} placeholder")
     chat_id: str = Field(default="", description="Target chat identifier")
+
+    @field_validator("chat_id", mode="before")
+    @classmethod
+    def _stringify_chat_id(cls, value: object) -> object:
+        """Accept a numeric chat id, which YAML parses as an integer."""
+        if isinstance(value, bool):
+            raise ValueError("chat_id must be a string or a number")
+        if isinstance(value, int):
+            return str(value)
+        return value
 
     @property
     def is_configured(self) -> bool:

@@ -15,9 +15,25 @@ from docker_watch.domain.stats import (
 
 
 def test_cpu_percent_scales_by_core_count() -> None:
+    # (100 / 5000) * 2 cores * 100 = 4.0 percent of the two-core host.
     stats = {
         "cpu_stats": {
             "cpu_usage": {"total_usage": 200},
+            "system_cpu_usage": 10_000,
+            "online_cpus": 2,
+        },
+        "precpu_stats": {
+            "cpu_usage": {"total_usage": 100},
+            "system_cpu_usage": 5_000,
+        },
+    }
+    assert calculate_cpu_percent(stats) == pytest.approx(4.0)
+
+
+def test_cpu_percent_reaches_the_host_capacity() -> None:
+    stats = {
+        "cpu_stats": {
+            "cpu_usage": {"total_usage": 1100},
             "system_cpu_usage": 10_000,
             "online_cpus": 2,
         },
@@ -44,7 +60,7 @@ def test_cpu_percent_is_zero_when_system_counter_does_not_move() -> None:
 def test_cpu_percent_falls_back_to_cpu_count() -> None:
     stats = {
         "cpu_stats": {
-            "cpu_usage": {"total_usage": 300},
+            "cpu_usage": {"total_usage": 500},
             "system_cpu_usage": 10_000,
             "cpu_count": 4,
         },
@@ -53,7 +69,7 @@ def test_cpu_percent_falls_back_to_cpu_count() -> None:
             "system_cpu_usage": 5_000,
         },
     }
-    assert calculate_cpu_percent(stats) == pytest.approx(80.0)
+    assert calculate_cpu_percent(stats) == pytest.approx(32.0)
 
 
 def test_memory_subtracts_page_cache() -> None:

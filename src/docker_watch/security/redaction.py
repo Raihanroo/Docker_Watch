@@ -13,10 +13,14 @@ REDACTED = "[REDACTED]"
 # Matches the credential portion of the most common secret carriers.
 _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(api\.telegram\.org/bot)(\d{6,}:[A-Za-z0-9_-]{20,})"), r"\1" + REDACTED),
+    # A bare Telegram token: a numeric bot id, a colon, then the secret.
+    (re.compile(r"\b(\d{6,}):([A-Za-z0-9_-]{20,})\b"), r"\1:" + REDACTED),
     (
         re.compile(r"(discord(?:app)?\.com/api/webhooks/\d+/)([\w-]{20,})"),
         r"\1" + REDACTED,
     ),
+    # A bare Discord webhook secret.
+    (re.compile(r"(discord(?:app)?\.com/api/webhooks/\d+/)([^\s\"']+)"), r"\1" + REDACTED),
     (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,})\b"), REDACTED),
     (re.compile(r"\b(AKIA[0-9A-Z]{16})\b"), REDACTED),
     (re.compile(r"(?i)\b(xox[baprs]-[A-Za-z0-9-]{10,})\b"), REDACTED),

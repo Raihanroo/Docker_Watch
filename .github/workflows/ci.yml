@@ -74,11 +74,14 @@ jobs:
 
       - name: pip-audit (runtime dependencies)
         run: |
-          pip-audit --strict --desc --requirement <(python -c "
+          python -c "
           import tomllib, pathlib
           data = tomllib.loads(pathlib.Path('pyproject.toml').read_text())
-          print('\n'.join(data['project']['dependencies']))
-          ") || pip-audit --strict --desc --local
+          pathlib.Path('requirements-runtime.txt').write_text(
+              '\n'.join(data['project']['dependencies']) + '\n'
+          )
+          "
+          pip-audit --strict --desc --requirement requirements-runtime.txt
 
       - name: Generate SBOM
         run: |

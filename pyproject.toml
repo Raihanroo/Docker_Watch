@@ -108,7 +108,19 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "T20", "PLR2004", "ANN401", "S105", "S106"]
+"tests/*" = [
+    "S101",
+    "T20",
+    "PLR2004",
+    "ANN401",
+    "S105",
+    "S106",
+    "ARG001",
+    "ARG005",
+    "PLW0108",
+    "PLC0415",
+    "RUF015",
+]
 "src/docker_watch/cli/*" = ["T20"]  # CLI legitimately prints
 "src/docker_watch/ui/*" = ["T20"]
 "scripts/*" = ["T20", "S105", "S106"]  # standalone tooling: prints results, uses fake tokens
@@ -121,6 +133,18 @@ known-first-party = ["docker_watch"]
 # S108: /tmp is not used here
 # S603/S607: subprocess calls are fixed-argv and only reach the local daemon
 # S101: assert is used in tests, excluded per-file above
+
+# ---------------------------------------------------------------------------
+# Bandit - security scanning
+# ---------------------------------------------------------------------------
+[tool.bandit]
+exclude_dirs = ["tests", ".venv", "build", "dist"]
+skips = [
+    "B101",  # assert is used in tests only
+    "B404",  # subprocess is imported deliberately, see B603 below
+    "B603",  # every subprocess call uses a fixed argv and never a shell
+    "B607",  # start-process-with-partial-path: tasklist uses an absolute path
+]
 
 # ---------------------------------------------------------------------------
 # Mypy - strict typing

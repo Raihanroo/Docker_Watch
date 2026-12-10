@@ -14,6 +14,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 from docker_watch.config.models import home_dir
 
@@ -24,6 +25,9 @@ LOG_FILE_NAME = "daemon.log"
 
 #: Module executed as a subprocess by the daemon.
 WORKER_MODULE = "docker_watch.daemon.worker"
+
+#: Absolute path to the Windows task list utility.
+TASKLIST_PATH = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / "tasklist.exe"
 
 
 def pid_file_path() -> Path:
@@ -37,9 +41,18 @@ def log_file_path() -> Path:
 
 
 def _is_running(pid: int) -> bool:
-    """Return True when a process with the given PID exists."""
+    """Return True when a process with the given PID exists.
+
+    On POSIX the check uses signal 0, which probes without delivering
+    anything. Windows has no equivalent, and ``os.kill`` there would actually
+    terminate the process, so the process list is queried instead.
+    """
     if pid <= 0:
         return False
+
+    if os.name == "nt":
+        return _is_running_windows(pid)
+
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -50,6 +63,23 @@ def _is_running(pid: int) -> bool:
     except OSError:
         return False
     return True
+
+
+def _is_running_windows(pid: int) -> bool:
+    """Check for a running process on Windows without signalling it."""
+    try:
+        output = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            [TASKLIST_PATH, "/FI", f"PID eq {pid}", "/NH"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        logger.debug("Could not query the process list", exc_info=True)
+        return False
+
+    return str(pid) in output.stdout
 
 
 def read_pid() -> int | None:
@@ -97,6 +127,9 @@ def start_daemon() -> tuple[bool, str]:
     except OSError as exc:
         log_handle.close()
         return False, f"Could not start the daemon: {exc}"
+    finally:
+        # The child inherited the descriptor, so this process must let go of it.
+        log_handle.close()
 
     pid_file_path().write_text(str(process.pid), encoding="utf-8")
     return True, f"Daemon started (pid {process.pid}). Log: {log_path}"
@@ -127,7 +160,7 @@ def daemon_status() -> str:
     return f"Running (pid {pid})."
 
 
-def _process_options() -> dict[str, object]:
+def _process_options() -> dict[str, Any]:
     """Return the platform-specific options used to spawn the daemon."""
     if os.name == "nt":
         creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)

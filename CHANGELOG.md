@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-09
+
+### Added
+
+- `dwatch top`: live, colour-coded dashboard showing CPU, memory, network I/O
+  and health for every running container, refreshed every 1-2 seconds.
+- `dwatch logs <container> --errors`: filters container logs down to the error
+  lines, matching `ERROR`, `CRITICAL`, `FATAL`, `Exception`, `Traceback`,
+  `panic`, `segfault` and out-of-memory wording, case-insensitively.
+- `dwatch logs --follow`: streams matching lines as the container produces them.
+- `dwatch doctor`: audits the Docker host for dangling images and volumes,
+  containers running as root, missing healthchecks, missing memory limits,
+  privileged mode and mutable `latest` tags.
+- `dwatch history --days N`: reports crashes and resource spikes recorded in
+  the local SQLite history database.
+- `dwatch init`: writes a validated default configuration file.
+- `dwatch daemon start|stop|status|run`: manages the background watcher, with
+  a PID file, a bounded log file and a foreground mode for systemd.
+- Telegram and Discord alerting through HTTPX, including a configurable
+  per-container cooldown, and recent log lines attached to each alert.
+- Optional auto-heal that restarts crashed or unhealthy containers, with a
+  hard cap on the number of attempts.
+- Layered architecture: a pure `domain` package, a `ports` package of
+  protocols, `adapters` for Docker, SQLite and HTTP, an `application` layer of
+  use-cases, and `cli` and `ui` layers for the interface.
+- Configuration validated with Pydantic, with `${VARIABLE}` placeholders
+  resolved from the environment so credentials never need to be committed.
+- Secret redaction applied to every alert body and error message.
+- Quality gates: Ruff lint and format, mypy in strict mode, Bandit, a
+  repository secret scanner, pip-audit and pytest with an 85 percent coverage
+  floor.
+- GitHub Actions pipeline running the gates on Python 3.10 to 3.13, a
+  dependency audit, a secret scan and a build with artefact inspection.
+- Trusted publishing to PyPI from a tagged release.
+
+[Unreleased]: https://github.com/Raihanroo/docker-watch/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Raihanroo/docker-watch/releases/tag/v0.1.0

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import time
-
 from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 from docker_watch.application.alerting import AlertService
@@ -68,7 +66,7 @@ def test_cooldown_expires() -> None:
     service = make_service(store, notifier, cooldown_minutes=1)
 
     service.handle("web", EventKind.CRASH, "exit 137")
-    store.now = int(time.time()) - 120
+    store.clock_offset = -120
 
     assert service.handle("web", EventKind.CRASH, "exit 137").alerted is True
 

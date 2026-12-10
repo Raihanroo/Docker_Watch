@@ -12,6 +12,19 @@ def test_telegram_token_is_redacted() -> None:
     assert "[REDACTED]" in result
 
 
+def test_a_bare_telegram_token_is_redacted() -> None:
+    result = redact("failed for 123456789:AAFakeTokenValueForTestsOnly000000")
+    assert "AAFakeTokenValueForTestsOnly000000" not in result
+
+
+def test_an_ordinary_timestamp_is_not_redacted() -> None:
+    assert redact("2026-01-01T12:00:00 started") == "2026-01-01T12:00:00 started"
+
+
+def test_an_exit_code_is_not_redacted() -> None:
+    assert redact("container exited with code 137") == "container exited with code 137"
+
+
 def test_discord_webhook_is_redacted() -> None:
     text = "post to https://discord.com/api/webhooks/123456789/abcdefghijklmnopqrstuvwxyz0123"
     result = redact(text)

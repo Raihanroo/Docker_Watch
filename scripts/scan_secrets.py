@@ -69,6 +69,19 @@ ALLOWED_VALUE_PATTERNS: tuple[str, ...] = (
     r"^docker_watch",
 )
 
+#: Known public example credentials used by the test-suite to prove that the
+#: redaction rules work. They grant access to nothing.
+#:
+#: - ``AKIAIOSFODNN7EXAMPLE`` is the example key published by Amazon.
+#: - The remaining values are shapes invented for the tests.
+KNOWN_TEST_FIXTURES: tuple[str, ...] = (
+    "AKIAIOSFODNN7EXAMPLE",
+    "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+    "s3cr3tvalue12345",
+    "hunter2hunter2",
+    "xoxb-1234567890-abcdefghijkl",
+)
+
 TEXT_EXTENSIONS = {
     ".py",
     ".toml",
@@ -116,6 +129,8 @@ def is_placeholder(value: str) -> bool:
     lowered = value.lower().strip()
     if not lowered:
         return True
+    if value in KNOWN_TEST_FIXTURES:
+        return True
     return any(re.match(pattern, lowered) for pattern in ALLOWED_VALUE_PATTERNS)
 
 
@@ -146,6 +161,8 @@ def scan_file(path: Path) -> list[str]:
 
     for pattern, label in KNOWN_PATTERNS:
         for match in re.finditer(pattern, content):
+            if match.group(0) in KNOWN_TEST_FIXTURES:
+                continue
             line_no = content.count("\n", 0, match.start()) + 1
             findings.append(f"{path}:{line_no}: possible {label}")
 

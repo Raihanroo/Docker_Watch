@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -62,7 +63,7 @@ class FakeStore:
         """Create the store with no recorded data."""
         self.events: list[tuple[str, str, str]] = []
         self.alerts: list[tuple[str, str, str]] = []
-        self.now = 1_000_000
+        self.clock_offset = 0
 
     def record_event(self, container: str, kind: str, detail: str) -> None:
         """Record an event."""
@@ -74,7 +75,11 @@ class FakeStore:
 
     def last_alert_at(self, container: str, kind: str) -> int | None:
         """Return the timestamp of the most recent matching alert."""
-        stamps = [self.now for name, k, _ in self.alerts if name == container and k == kind]
+        stamps = [
+            int(time.time()) + self.clock_offset
+            for name, k, _ in self.alerts
+            if name == container and k == kind
+        ]
         return max(stamps) if stamps else None
 
     def events_since(self, since_epoch: int) -> list[dict[str, Any]]:

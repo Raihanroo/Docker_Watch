@@ -1,0 +1,58 @@
+"""Tests for the secret redaction helpers."""
+
+from __future__ import annotations
+
+from docker_watch.security.redaction import mask_secret, redact
+
+
+def test_telegram_token_is_redacted() -> None:
+    text = "failed to call https://api.telegram.org/bot123456789:abcdefghijklmnopqrstuv/sendMessage"
+    result = redact(text)
+    assert "abcdefghijklmnopqrstuv" not in result
+    assert "[REDACTED]" in result
+
+
+def test_discord_webhook_is_redacted() -> None:
+    text = "post to https://discord.com/api/webhooks/123456789/abcdefghijklmnopqrstuvwxyz0123"
+    result = redact(text)
+    assert "abcdefghijklmnopqrstuvwxyz0123" not in result
+
+
+def test_github_token_is_redacted() -> None:
+    assert "ghp_" not in redact("token ghp_abcdefghijklmnopqrstuvwxyz0123456789")
+
+
+def test_aws_key_is_redacted() -> None:
+    assert "AKIAIOSFODNN7EXAMPLE" not in redact("AKIAIOSFODNN7EXAMPLE")
+
+
+def test_secret_assignment_is_redacted() -> None:
+    result = redact('api_key = "s3cr3tvalue12345"')
+    assert "s3cr3tvalue12345" not in result
+
+
+def test_password_assignment_is_redacted() -> None:
+    result = redact('password: "hunter2hunter2"')
+    assert "hunter2hunter2" not in result
+
+
+def test_ordinary_text_is_untouched() -> None:
+    assert redact("everything is fine") == "everything is fine"
+
+
+def test_empty_text_is_handled() -> None:
+    assert redact("") == ""
+
+
+def test_mask_secret_keeps_a_short_prefix() -> None:
+    masked = mask_secret("1234567890abcdef")
+    assert masked.startswith("1234")
+    assert "abcdef" not in masked
+
+
+def test_mask_secret_hides_short_values_completely() -> None:
+    assert mask_secret("short") == "*****"
+
+
+def test_mask_secret_handles_empty_value() -> None:
+    assert mask_secret("") == ""

@@ -56,4 +56,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of a substring list, so documented environment variable names are
   no longer reported as leaked credentials.
 
-[0.1.0]: https://github.com/Raihanroo/docker-watch/releases/tag/v0.1.0
+[0.1.0]: https://github.com/Raihanroo/Docker_Watch/releases/tag/v0.1.0

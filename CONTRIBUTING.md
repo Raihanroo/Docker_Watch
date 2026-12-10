@@ -5,7 +5,7 @@ Thanks for taking the time to contribute.
 ## Getting Started
 
 ```bash
-git clone https://github.com/Raihanroo/docker-watch.git
+git clone https://github.com/Raihanroo/Docker_Watch.git
 cd docker-watch
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"

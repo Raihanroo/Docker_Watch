@@ -1,6 +1,6 @@
 # Docker Watch (`dwatch`)
 
-[![CI](https://github.com/Raihanroo/docker-watch/actions/workflows/ci.yml/badge.svg)](https://github.com/Raihanroo/docker-watch/actions/workflows/ci.yml)
+[![CI](https://github.com/Raihanroo/Docker_Watch/actions/workflows/ci.yml/badge.svg)](https://github.com/Raihanroo/Docker_Watch/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/docker-watch.svg)](https://pypi.org/project/docker-watch/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -155,7 +155,7 @@ SQLite or the network.
 ## Development
 
 ```bash
-git clone https://github.com/Raihanroo/docker-watch.git
+git clone https://github.com/Raihanroo/Docker_Watch.git
 cd docker-watch
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"

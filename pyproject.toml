@@ -51,10 +51,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Raihanroo/docker-watch"
-Repository = "https://github.com/Raihanroo/docker-watch"
-Issues = "https://github.com/Raihanroo/docker-watch/issues"
-Changelog = "https://github.com/Raihanroo/docker-watch/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Raihanroo/Docker_Watch"
+Repository = "https://github.com/Raihanroo/Docker_Watch"
+Issues = "https://github.com/Raihanroo/Docker_Watch/issues"
+Changelog = "https://github.com/Raihanroo/Docker_Watch/blob/main/CHANGELOG.md"
 
 [project.scripts]
 dwatch = "docker_watch.cli.app:app"

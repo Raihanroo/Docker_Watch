@@ -13,7 +13,7 @@ Please do not open a public issue for a security problem.
 
 Report it privately through GitHub's security advisory form:
 
-1. Go to <https://github.com/Raihanroo/docker-watch/security/advisories/new>
+1. Go to <https://github.com/Raihanroo/Docker_Watch/security/advisories/new>
 2. Describe the issue, the version affected and how to reproduce it.
 3. You will get an acknowledgement within 72 hours.
 

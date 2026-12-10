@@ -127,31 +127,42 @@ jobs:
 
       - name: Verify no secrets inside built artefacts
         run: |
+          # Reuse the repository's own scanner so the artefact check and the
+          # committed-source check apply exactly the same rules. The scanner
+          # looks for real credential shapes (provider token patterns and
+          # high-entropy values bound to secret-like names), so documenting an
+          # environment variable name such as TG_TOKEN is not a finding.
           python - <<'PY'
-          import pathlib, sys, zipfile, tarfile
-          pattern = ("TG_TOKEN", "DISCORD_WEBHOOK", "api.telegram.org/bot")
+          import pathlib
+          import shutil
+          import sys
+          import tarfile
+          import tempfile
+          import zipfile
+
+          sys.path.insert(0, str(pathlib.Path("scripts").resolve()))
+          from scan_secrets import scan_file
+
           offenders = []
-          for artifact in pathlib.Path("dist").iterdir():
-              if artifact.suffix == ".whl":
-                  with zipfile.ZipFile(artifact) as zf:
-                      names = zf.namelist()
-                      for name in names:
-                          data = zf.read(name).decode("utf-8", "replace")
-                          for token in pattern:
-                              if token in data and "example" not in data.lower():
-                                  offenders.append(f"{artifact.name}:{name}:{token}")
-              elif artifact.name.endswith(".tar.gz"):
-                  with tarfile.open(artifact) as tf:
-                      for member in tf.getmembers():
-                          if not member.isfile():
-                              continue
-                          handle = tf.extractfile(member)
-                          if handle is None:
-                              continue
-                          data = handle.read().decode("utf-8", "replace")
-                          for token in pattern:
-                              if token in data and "example" not in data.lower():
-                                  offenders.append(f"{artifact.name}:{member.name}:{token}")
+          with tempfile.TemporaryDirectory() as workdir:
+              for artifact in sorted(pathlib.Path("dist").iterdir()):
+                  target = pathlib.Path(workdir) / artifact.stem
+                  target.mkdir(parents=True, exist_ok=True)
+                  if artifact.suffix == ".whl":
+                      with zipfile.ZipFile(artifact) as zf:
+                          zf.extractall(target)
+                  elif artifact.name.endswith(".tar.gz"):
+                      with tarfile.open(artifact) as tf:
+                          tf.extractall(target)
+                  else:
+                      continue
+
+                  for path in sorted(target.rglob("*")):
+                      if not path.is_file():
+                          continue
+                      for finding in scan_file(path):
+                          offenders.append(f"{artifact.name}:{finding}")
+
           if offenders:
               print("SECRET LEAK IN ARTEFACTS:")
               for line in offenders:

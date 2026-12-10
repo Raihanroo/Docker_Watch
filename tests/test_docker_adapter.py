@@ -9,8 +9,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from docker.errors import DockerException
 
-from docker_watch.adapters.docker_adapter import DockerAdapter
+from docker_watch.adapters import docker_adapter
+from docker_watch.adapters.docker_adapter import DockerAdapter, DockerUnavailableError
 from docker_watch.domain.models import ContainerState, HealthStatus
 
 
@@ -190,3 +192,159 @@ def test_read_logs_decodes_bytes() -> None:
     adapter = DockerAdapter(client=LogsClient())
 
     assert adapter.read_logs("web", tail=10) == ["line one", "line two"]
+
+
+def test_the_adapter_reports_a_friendly_error_when_the_engine_is_unreachable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A missing Docker daemon must raise a readable error, not a raw SDK one."""
+
+    def failing_from_env() -> Any:
+        """Pretend the Docker daemon cannot be reached."""
+        raise DockerException("cannot connect")
+
+    monkeypatch.setattr(docker_adapter, "from_env", failing_from_env)
+
+    adapter = DockerAdapter()
+
+    with pytest.raises(DockerUnavailableError) as excinfo:
+        adapter._get_client()
+
+    message = str(excinfo.value)
+    assert "Cannot reach the Docker daemon" in message
+    assert "docker group" in message
+
+
+def test_is_available_is_false_when_the_engine_is_unreachable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unreachable engine must be reported as unavailable, not raise."""
+
+    def failing_from_env() -> Any:
+        """Pretend the Docker daemon cannot be reached."""
+        raise DockerException("cannot connect")
+
+    monkeypatch.setattr(docker_adapter, "from_env", failing_from_env)
+
+    assert DockerAdapter().is_available() is False
+
+
+def test_stream_logs_yields_only_non_empty_lines() -> None:
+    """Blank chunks are skipped and each line is yielded on its own."""
+
+    class StreamContainer(FakeState):
+        def logs(self, **kwargs: Any) -> list[bytes]:
+            """Return a fixed chunk stream."""
+            del kwargs
+            return [b"first\n", b"\n", b"second\n"]
+
+    class StreamCollection(FakeContainerCollection):
+        def get(self, name: str) -> StreamContainer:
+            """Return the streaming container."""
+            del name
+            return StreamContainer()
+
+    class StreamClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__([])
+            self.containers = StreamCollection([])
+
+    adapter = DockerAdapter(client=StreamClient())
+
+    assert list(adapter.stream_logs("web")) == ["first", "second"]
+
+
+def test_stream_events_yields_only_dict_events() -> None:
+    """Non-dict events from the SDK are ignored."""
+
+    class EventClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__([])
+
+        def events(self, **kwargs: Any) -> list[Any]:
+            """Return a mixed event stream."""
+            del kwargs
+            return [{"Action": "die"}, "not-a-dict", {"Action": "oom"}]
+
+    adapter = DockerAdapter(client=EventClient())
+
+    assert list(adapter.stream_events()) == [{"Action": "die"}, {"Action": "oom"}]
+
+
+def test_restart_calls_the_container_restart() -> None:
+    """The restart command reaches the underlying container."""
+    restarted: list[str] = []
+
+    class RestartContainer(FakeState):
+        def restart(self) -> None:
+            """Record the restart."""
+            restarted.append("web")
+
+    class RestartCollection(FakeContainerCollection):
+        def get(self, name: str) -> RestartContainer:
+            """Return the container to restart."""
+            del name
+            return RestartContainer()
+
+    class RestartClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__([])
+            self.containers = RestartCollection([])
+
+    DockerAdapter(client=RestartClient()).restart("web")
+
+    assert restarted == ["web"]
+
+
+def test_the_dangling_audit_helpers_filter_by_the_dangling_flag() -> None:
+    """Images and volumes are requested with the dangling filter applied."""
+    image_filters: list[dict[str, Any]] = []
+    volume_filters: list[dict[str, Any]] = []
+
+    class FakeImages:
+        def list(self, **kwargs: Any) -> list[str]:
+            """Record the image filters."""
+            image_filters.append(kwargs.get("filters", {}))
+            return ["dangling-image"]
+
+    class FakeVolumes:
+        def list(self, **kwargs: Any) -> list[str]:
+            """Record the volume filters."""
+            volume_filters.append(kwargs.get("filters", {}))
+            return ["dangling-volume"]
+
+    class AuditClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__([])
+            self.images = FakeImages()
+            self.volumes = FakeVolumes()
+
+    adapter = DockerAdapter(client=AuditClient())
+
+    assert adapter.list_dangling_images() == ["dangling-image"]
+    assert adapter.list_dangling_volumes() == ["dangling-volume"]
+    assert image_filters == [{"dangling": True}]
+    assert volume_filters == [{"dangling": True}]
+
+
+def test_a_container_that_vanishes_is_skipped_during_stats_collection() -> None:
+    """A container that errors mid-collection must not break the whole snapshot."""
+
+    class VanishingContainer(FakeState):
+        def stats(self, **kwargs: Any) -> dict[str, Any]:
+            """Pretend the container disappeared."""
+            del kwargs
+            raise RuntimeError("no such container")
+
+    class VanishingCollection(FakeContainerCollection):
+        def list(self, **kwargs: Any) -> list[Any]:
+            """Return a container that will vanish."""
+            del kwargs
+            return [VanishingContainer()]
+
+    class VanishingClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__([])
+            self.containers = VanishingCollection([])
+
+    assert DockerAdapter(client=VanishingClient()).list_stats() == []

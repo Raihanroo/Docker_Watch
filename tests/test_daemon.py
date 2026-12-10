@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 from docker_watch.application.alerting import AlertService
 from docker_watch.application.healing import Healer
@@ -13,6 +12,7 @@ from docker_watch.config.models import Config
 from docker_watch.daemon import lifecycle
 from docker_watch.daemon.worker import Daemon
 from docker_watch.domain.models import EventKind
+from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 
 def build_daemon(

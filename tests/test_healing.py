@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from tests.conftest import FakeDocker, FakeStore
-
 from docker_watch.application.healing import Healer
 from docker_watch.config.models import Config
 from docker_watch.domain.models import EventKind
+from tests.conftest import FakeDocker, FakeStore
 
 
 def make_healer(

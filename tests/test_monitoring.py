@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from tests.conftest import FakeDocker
-
 from docker_watch.application.monitoring import Monitor
 from docker_watch.domain.models import ContainerStat, ContainerState, HealthStatus, Threshold
+from tests.conftest import FakeDocker
 
 
 def make_stat(name: str, cpu: float, memory: float) -> ContainerStat:

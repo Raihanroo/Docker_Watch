@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from tests.conftest import FakeDocker, FakeNotifier, FakeStore
-
 from docker_watch.application.alerting import AlertService
 from docker_watch.config.models import Config
 from docker_watch.domain.models import EventKind
+from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 
 def make_service(

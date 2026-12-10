@@ -5,13 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 from docker_watch.application.alerting import AlertService
 from docker_watch.application.healing import Healer
 from docker_watch.config.models import Config
 from docker_watch.daemon.worker import Daemon, build_daemon
 from docker_watch.domain.models import ContainerStat, ContainerState, HealthStatus
+from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 
 def build(

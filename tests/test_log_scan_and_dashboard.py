@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from tests.conftest import FakeDocker
 
 from docker_watch.application.log_scan import LogScanner
 from docker_watch.ui import dashboard
+from tests.conftest import FakeDocker
 
 
 def test_error_lines_are_returned_in_order() -> None:

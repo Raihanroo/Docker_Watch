@@ -127,7 +127,7 @@ ignore = [
 "scripts/*" = ["T20", "S105", "S106"]  # standalone tooling: prints results, uses fake tokens
 
 [tool.ruff.lint.isort]
-known-first-party = ["docker_watch"]
+known-first-party = ["docker_watch", "tests"]
 
 [tool.ruff.lint.flake8-bandit]
 # B104: binding to all interfaces is not used here

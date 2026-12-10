@@ -119,11 +119,11 @@ def test_the_pid_probe_never_signals_the_process(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The probe must not terminate the process it inspects."""
-    signalled: list[int] = []
+    probes: list[tuple[int, int]] = []
 
     def fake_kill(pid: int, sig: int) -> None:
-        """Record any signal that would be delivered."""
-        signalled.append(pid)
+        """Record the signal that would be delivered."""
+        probes.append((pid, sig))
 
     monkeypatch.setattr(lifecycle.os, "kill", fake_kill)
 
@@ -131,7 +131,27 @@ def test_the_pid_probe_never_signals_the_process(
         assert lifecycle._is_running(4242) in (True, False)
     else:
         assert lifecycle._is_running(4242) is True
-        assert signalled == []
+        # Signal 0 is the POSIX existence probe: it performs the permission and
+        # existence checks without delivering anything to the process.
+        assert probes == [(4242, 0)]
+        assert all(sig == 0 for _, sig in probes)
+
+
+def test_the_pid_probe_reports_a_missing_process_as_not_running(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A PID that does not exist must not be reported as running."""
+
+    def fake_kill(pid: int, sig: int) -> None:
+        """Pretend the process does not exist."""
+        raise ProcessLookupError(pid)
+
+    monkeypatch.setattr(lifecycle.os, "kill", fake_kill)
+
+    if __import__("os").name == "nt":
+        assert lifecycle._is_running(4242) in (True, False)
+    else:
+        assert lifecycle._is_running(4242) is False
 
 
 def test_the_spawn_options_are_platform_specific(

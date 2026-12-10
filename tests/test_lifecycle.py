@@ -134,10 +134,25 @@ def test_the_pid_probe_never_signals_the_process(
         assert signalled == []
 
 
-def test_the_process_options_carry_a_platform_specific_key() -> None:
-    options = lifecycle._process_options()
+def test_the_spawn_options_are_platform_specific(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The spawn must use a process group on Windows and a session elsewhere."""
+    captured: dict[str, object] = {}
+
+    def fake_popen(args: list[str], **kwargs: object) -> FakePopen:
+        """Record the keyword arguments used for the spawn."""
+        captured.update(kwargs)
+        return FakePopen()
+
+    monkeypatch.setattr(lifecycle, "home_dir", lambda: tmp_path_factory.mktemp("home"))
+    monkeypatch.setattr(lifecycle, "read_pid", lambda: None)
+    monkeypatch.setattr(subprocess, "Popen", fake_popen)
+
+    lifecycle.start_daemon()
 
     if __import__("os").name == "nt":
-        assert "creationflags" in options
+        assert "creationflags" in captured
+        assert "start_new_session" not in captured
     else:
-        assert options.get("start_new_session") is True
+        assert captured.get("start_new_session") is True

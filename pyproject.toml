@@ -47,6 +47,7 @@ dev = [
     "pip-audit>=2.6",
     "build>=1.2",
     "twine>=5.1",
+    "types-PyYAML>=6.0",
 ]
 
 [project.urls]

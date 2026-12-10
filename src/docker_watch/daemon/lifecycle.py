@@ -14,7 +14,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
 
 from docker_watch.config.models import home_dir
 
@@ -117,13 +116,22 @@ def start_daemon() -> tuple[bool, str]:
     log_handle = log_path.open("a", encoding="utf-8")
 
     try:
-        process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-            [sys.executable, "-m", WORKER_MODULE],
-            stdout=log_handle,
-            stderr=log_handle,
-            stdin=subprocess.DEVNULL,
-            **_process_options(),
-        )
+        if os.name == "nt":
+            process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+                [sys.executable, "-m", WORKER_MODULE],
+                stdout=log_handle,
+                stderr=log_handle,
+                stdin=subprocess.DEVNULL,
+                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            )
+        else:
+            process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+                [sys.executable, "-m", WORKER_MODULE],
+                stdout=log_handle,
+                stderr=log_handle,
+                stdin=subprocess.DEVNULL,
+                start_new_session=True,
+            )
     except OSError as exc:
         log_handle.close()
         return False, f"Could not start the daemon: {exc}"
@@ -158,14 +166,6 @@ def daemon_status() -> str:
     if pid is None:
         return "Not running."
     return f"Running (pid {pid})."
-
-
-def _process_options() -> dict[str, Any]:
-    """Return the platform-specific options used to spawn the daemon."""
-    if os.name == "nt":
-        creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-        return {"creationflags": creationflags}
-    return {"start_new_session": True}
 
 
 def _terminate(pid: int) -> bool:

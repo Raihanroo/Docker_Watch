@@ -156,7 +156,7 @@ SQLite or the network.
 
 ```bash
 git clone https://github.com/Raihanroo/Docker_Watch.git
-cd docker-watch
+cd Docker_Watch
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
@@ -168,6 +168,12 @@ pytest -q             # tests
 ```
 
 Every one of these runs in CI on every push, across Python 3.10 to 3.13.
+
+Install the git hooks once so the same checks run before each commit:
+
+```bash
+pre-commit install
+```
 
 ---
 

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The project plan and the Bangla build guide are published in the repository
+  and linked from the README.
+
+### Changed
+
+- The pre-commit hooks run in an environment that contains the project
+  dependencies, so they no longer fail with `No module named 'docker'` on a
+  machine without an activated virtual environment.
+- The CI actions were moved to releases that target Node.js 24, which removes
+  the deprecation warning on every run.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

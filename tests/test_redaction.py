@@ -49,6 +49,47 @@ def test_password_assignment_is_redacted() -> None:
     assert "hunter2hunter2" not in result
 
 
+def test_a_quoted_token_assignment_is_redacted() -> None:
+    """A quoted value must be redacted as well as an unquoted one."""
+    result = redact('token="sample"')
+    assert "sample" not in result
+    assert "[REDACTED]" in result
+
+
+def test_a_quoted_token_assignment_keeps_the_closing_quote() -> None:
+    """The closing quote of the value must survive the replacement."""
+    result = redact('token="sample"')
+    assert result == 'token="[REDACTED]"'
+
+
+def test_a_single_quoted_token_assignment_is_redacted() -> None:
+    result = redact("token='sample'")
+    assert "sample" not in result
+    assert result == "token='[REDACTED]'"
+
+
+def test_an_unquoted_token_assignment_is_redacted() -> None:
+    result = redact("token=sample")
+    assert "sample" not in result
+
+
+def test_a_secret_assignment_keeps_the_closing_quote() -> None:
+    """The value is replaced without leaving a stray bracket behind."""
+    result = redact('api_key = "s3cr3tvalue12345"')
+    assert result == 'api_key = "[REDACTED]"'
+
+
+def test_a_password_assignment_keeps_the_closing_quote() -> None:
+    result = redact('password: "hunter2hunter2"')
+    assert result == 'password: "[REDACTED]"'
+
+
+def test_a_secret_assignment_with_a_single_quote_is_redacted() -> None:
+    result = redact("secret='mysecretvalue'")
+    assert "mysecretvalue" not in result
+    assert result == "secret='[REDACTED]'"
+
+
 def test_ordinary_text_is_untouched() -> None:
     assert redact("everything is fine") == "everything is fine"
 

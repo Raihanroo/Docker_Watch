@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The CI actions were moved to releases that target Node.js 24, which removes
   the deprecation warning on every run.
 
+### Fixed
+
+- Quoted token, API-key, password and secret assignments are fully redacted
+  without consuming their closing quote.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

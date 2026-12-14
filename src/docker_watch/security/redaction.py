@@ -24,10 +24,16 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,})\b"), REDACTED),
     (re.compile(r"\b(AKIA[0-9A-Z]{16})\b"), REDACTED),
     (re.compile(r"(?i)\b(xox[baprs]-[A-Za-z0-9-]{10,})\b"), REDACTED),
-    (re.compile(r"(?i)(token=)([^&\s\"']+)"), r"\1" + REDACTED),
-    (re.compile(r"(?i)(api[_-]?key\"?\s*[:=]\s*\"?)([^\"\s,&]+)"), r"\1" + REDACTED),
-    (re.compile(r"(?i)(password\"?\s*[:=]\s*\"?)([^\"\s,&]+)"), r"\1" + REDACTED),
-    (re.compile(r"(?i)(secret\"?\s*[:=]\s*\"?)([^\"\s,&]+)"), r"\1" + REDACTED),
+    # Key/value assignments such as `token="..."` or `api_key: ...`.
+    #
+    # The label, the separator and the optional quotes are three separate
+    # groups so that the closing quote of a quoted value is never captured as
+    # part of the value. Folding them into one group leaves the quote inside
+    # the redacted span, which breaks the value out of the replacement.
+    (re.compile(r"(?i)(token)([\"']?\s*[:=]\s*[\"']?)([^\"'\s,&}\]]+)"), r"\1\2" + REDACTED),
+    (re.compile(r"(?i)(api[_-]?key)([\"']?\s*[:=]\s*[\"']?)([^\"'\s,&}\]]+)"), r"\1\2" + REDACTED),
+    (re.compile(r"(?i)(password)([\"']?\s*[:=]\s*[\"']?)([^\"'\s,&}\]]+)"), r"\1\2" + REDACTED),
+    (re.compile(r"(?i)(secret)([\"']?\s*[:=]\s*[\"']?)([^\"'\s,&}\]]+)"), r"\1\2" + REDACTED),
 )
 
 

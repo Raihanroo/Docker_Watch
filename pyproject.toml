@@ -63,6 +63,9 @@ dwatch = "docker_watch.cli.app:app"
 packages = ["src/docker_watch"]
 
 [tool.hatch.build.targets.sdist]
+# The sdist ships the documentation that the README links to. Without these,
+# every relative link in the rendered PyPI README points at a file that is not
+# in the archive, so sdist users see broken links on the project page.
 include = [
     "/src",
     "/tests",
@@ -70,6 +73,9 @@ include = [
     "/LICENSE",
     "/CHANGELOG.md",
     "/SECURITY.md",
+    "/CONTRIBUTING.md",
+    "/Docker_Watch_Project_Plan.pdf",
+    "/Docker_Watch_Build_Guide_Bangla.pdf",
 ]
 
 # ---------------------------------------------------------------------------

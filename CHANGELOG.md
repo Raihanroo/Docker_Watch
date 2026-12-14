@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The source distribution now ships `CONTRIBUTING.md` and the two PDF guides, so
+  the relative links in the README resolve on the PyPI project page instead of
+  pointing at files that are not in the archive.
 - The pre-commit hooks run in an environment that contains the project
   dependencies, so they no longer fail with `No module named 'docker'` on a
   machine without an activated virtual environment.

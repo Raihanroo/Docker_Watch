@@ -32,16 +32,18 @@ repos:
     hooks:
       - id: mypy
         name: mypy (strict)
-        entry: python -m mypy src
-        language: system
+        entry: mypy src
+        language: python
+        additional_dependencies: ['.[dev]']
         types: [python]
         pass_filenames: false
         require_serial: true
 
       - id: pytest
         name: pytest
-        entry: python -m pytest -q --no-cov
-        language: system
+        entry: pytest -q --no-cov
+        language: python
+        additional_dependencies: ['.[dev]']
         types: [python]
         pass_filenames: false
         require_serial: true
@@ -49,7 +51,8 @@ repos:
       - id: secret-scan
         name: secret scan (high entropy + known token patterns)
         entry: python scripts/scan_secrets.py
-        language: system
+        language: python
+        additional_dependencies: ['.[dev]']
         types: [python]
         pass_filenames: false
         require_serial: true

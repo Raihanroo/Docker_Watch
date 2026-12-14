@@ -132,11 +132,13 @@ an alert saying so.
 ```
 Docker Engine  <--- docker.sock --->  adapters/docker_adapter
                                             |
-              +-----------------------------+------------------+
-              |                             |                  |
-      application/monitoring      application/alerting   application/audit
-              |                             |                  |
-              +-------------+---------------+------------------+
+              +--------------+--------------+------------------+
+              |              |              |                  |
+   application/monitoring  application/alerting  application/healing
+              |              |              |                  |
+              |              |      application/audit  application/log_scan
+              |              |              |                  |
+              +--------------+--------------+------------------+
                             |
                    ports/ (protocols)
                             |

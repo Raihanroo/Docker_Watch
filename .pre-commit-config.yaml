@@ -34,7 +34,15 @@ repos:
         name: mypy (strict)
         entry: mypy src
         language: python
-        additional_dependencies: ['.[dev]']
+        additional_dependencies:
+          - mypy==2.4.1
+          - types-PyYAML==6.0.12.20261206
+          - docker==7.2.0
+          - typer==0.29.3
+          - rich==15.0.0
+          - pyyaml==6.0.4
+          - pydantic==2.14.4
+          - httpx==0.29.0
         types: [python]
         pass_filenames: false
         require_serial: true
@@ -43,7 +51,15 @@ repos:
         name: pytest
         entry: pytest -q --no-cov
         language: python
-        additional_dependencies: ['.[dev]']
+        additional_dependencies:
+          - pytest==9.2.0
+          - pytest-cov==7.1.0
+          - docker==7.2.0
+          - typer==0.29.3
+          - rich==15.0.0
+          - pyyaml==6.0.4
+          - pydantic==2.14.4
+          - httpx==0.29.0
         types: [python]
         pass_filenames: false
         require_serial: true
@@ -52,7 +68,7 @@ repos:
         name: secret scan (high entropy + known token patterns)
         entry: python scripts/scan_secrets.py
         language: python
-        additional_dependencies: ['.[dev]']
+        additional_dependencies: []
         types: [python]
         pass_filenames: false
         require_serial: true

@@ -26,6 +26,8 @@ repos:
       - id: bandit
         args: [-r, src, --config, pyproject.toml, --skip, B101]
         exclude: ^(tests|.*_test\.py)$
+        # The arguments already select the `src` tree, so the staged file
+        # names must not be appended or bandit receives them twice.
         pass_filenames: false
 
   - repo: local
@@ -34,6 +36,13 @@ repos:
         name: mypy (strict)
         entry: mypy src
         language: python
+        # These hooks run in an environment pre-commit builds for itself, so
+        # the dependencies are listed by name instead of by local path. A path
+        # such as ".[dev]" is resolved against the clone directory pre-commit
+        # makes, not against this repository, which leaves the environment
+        # empty and the hook failing with "Executable mypy not found".
+        # Keep the runtime dependencies of the package in sync with the
+        # `dependencies` and `optional-dependencies` tables in pyproject.toml.
         additional_dependencies:
           - mypy==2.4.1
           - types-PyYAML==6.0.12.20261206
@@ -51,6 +60,8 @@ repos:
         name: pytest
         entry: pytest -q --no-cov
         language: python
+        # The test suite imports the package itself, so the runtime
+        # dependencies are needed here as well.
         additional_dependencies:
           - pytest==9.2.0
           - pytest-cov==7.1.0
@@ -68,6 +79,7 @@ repos:
         name: secret scan (high entropy + known token patterns)
         entry: python scripts/scan_secrets.py
         language: python
+        # The scanner only uses the standard library.
         additional_dependencies: []
         types: [python]
         pass_filenames: false

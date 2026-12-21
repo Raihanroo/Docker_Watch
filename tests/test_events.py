@@ -38,7 +38,7 @@ def test_unhealthy_health_status_is_detected() -> None:
     event = classify_event(
         {
             "Action": "health_status: unhealthy",
-            "Actor": {"Attributes": {"name": "db", "health_status": "unhealthy"}},
+            "Actor": {"Attributes": {"name": "db"}},
         }
     )
     assert event is not None
@@ -50,7 +50,7 @@ def test_healthy_health_status_is_ignored() -> None:
         classify_event(
             {
                 "Action": "health_status: healthy",
-                "Actor": {"Attributes": {"name": "db", "health_status": "healthy"}},
+                "Actor": {"Attributes": {"name": "db"}},
             }
         )
         is None

@@ -129,7 +129,7 @@ class DockerAdapter:
     def stream_events(self) -> Iterator[EventPayload]:
         """Yield raw Docker events as they occur."""
         client = self._get_client()
-        filters = {"type": "container", "event": ["die", "oom", "health_status"]}
+        filters = {"type": "container", "event": ["die", "stop", "start", "oom", "health_status"]}
         for event in client.events(decode=True, filters=filters):
             if isinstance(event, dict):
                 yield event

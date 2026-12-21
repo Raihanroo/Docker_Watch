@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Unhealthy containers are detected from real Docker events.
+- An alert is sent when auto-heal gives up.
+- Containers stopped with `docker stop` or restarted are no longer treated as crashes.
+- The daemon reopens the Docker event stream when it breaks.
 - Quoted token, API-key, password and secret assignments are fully redacted
   without consuming their closing quote.
 

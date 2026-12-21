@@ -65,9 +65,12 @@ class AlertService:
         window = self._config.cooldown_minutes * 60
         return (time.time() - last) < window
 
-    def handle(self, container: str, kind: EventKind, detail: str) -> AlertOutcome:
+    def handle(
+        self, container: str, kind: EventKind, detail: str, *, record: bool = True
+    ) -> AlertOutcome:
         """Record the event and send an alert when allowed."""
-        self._store.record_event(container, kind.value, detail)
+        if record:
+            self._store.record_event(container, kind.value, detail)
 
         if self.in_cooldown(container, kind.value):
             return AlertOutcome(alerted=False, reason="cooldown")

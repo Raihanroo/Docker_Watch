@@ -27,6 +27,7 @@ class HealOutcome:
     restarted: bool
     attempt: int
     reason: str
+    gave_up: bool = False
 
 
 class Healer:
@@ -60,6 +61,7 @@ class Healer:
                 restarted=False,
                 attempt=used,
                 reason=f"restart budget of {self._config.max_restarts} exhausted",
+                gave_up=True,
             )
 
         if self._config.heal_delay_seconds:

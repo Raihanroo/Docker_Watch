@@ -44,7 +44,7 @@ def classify_event(event: EventPayload) -> ContainerEvent | None:
         )
 
     if action.startswith("health_status"):
-        status = attributes.get("health_status", "")
+        status = action.partition(":")[2].strip()
         if status != "unhealthy":
             return None
         return ContainerEvent(

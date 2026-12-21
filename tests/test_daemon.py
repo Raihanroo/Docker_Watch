@@ -74,7 +74,7 @@ def test_an_unhealthy_event_is_handled() -> None:
         events=[
             {
                 "Action": "health_status: unhealthy",
-                "Actor": {"Attributes": {"name": "db", "health_status": "unhealthy"}},
+                "Actor": {"Attributes": {"name": "db"}},
             }
         ]
     )

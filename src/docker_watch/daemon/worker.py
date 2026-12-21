@@ -116,7 +116,7 @@ class Daemon:
         action = str(raw_event.get("Action") or raw_event.get("status") or "")
         name = str(raw_event.get("Actor", {}).get("Attributes", {}).get("name", ""))
 
-        if action == "stop":
+        if action in ("stop", "destroy"):
             self._stopped_at[name] = time.monotonic()
             timer = self._pending.pop(name, None)
             if timer is not None:

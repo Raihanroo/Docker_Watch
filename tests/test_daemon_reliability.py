@@ -33,7 +33,7 @@ def settle(daemon: Daemon) -> None:
 
 
 def test_a_deliberate_stop_is_neither_alerted_nor_healed() -> None:
-    for order in (("die", "stop"), ("stop", "die")):
+    for order in (("die", "stop"), ("stop", "die"), ("die", "destroy")):
         docker, notifier = FakeDocker(), FakeNotifier()
         daemon = build(docker, notifier, grace=0.2, auto_heal=True)
         for action in order:

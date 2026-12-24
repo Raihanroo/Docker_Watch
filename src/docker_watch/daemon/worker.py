@@ -182,3 +182,25 @@ def build_daemon(config: Config | None = None) -> Daemon:
     alerts = AlertService(resolved, store, HttpNotifier(resolved), docker)
     healer = Healer(resolved, docker, store)
     return Daemon(resolved, docker, store, alerts, healer, stop_grace_seconds=STOP_GRACE_SECONDS)
+
+
+def main() -> None:
+    """Run the daemon from the command line.
+
+    ``dwatch daemon start`` spawns this module with ``python -m``, so the
+    logging setup has to happen here: the parent process redirects this
+    process's stdout and stderr into the daemon log file.
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    # httpx logs every request URL at INFO, and the Telegram URL embeds the bot
+    # token, so its request log must stay out of the daemon log file.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+    build_daemon().run()
+
+
+if __name__ == "__main__":
+    main()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from docker_watch.application.alerting import AlertService
 from docker_watch.application.healing import Healer
 from docker_watch.config.models import Config
+from docker_watch.daemon import worker
 from docker_watch.daemon.worker import Daemon, build_daemon
 from docker_watch.domain.models import ContainerStat, ContainerState, HealthStatus
 from tests.conftest import FakeDocker, FakeNotifier, FakeStore
@@ -130,3 +132,49 @@ def test_build_daemon_wires_the_real_adapters(monkeypatch: pytest.MonkeyPatch) -
 
     assert "docker" in created
     assert isinstance(daemon, Daemon)
+
+
+def test_main_runs_the_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``python -m docker_watch.daemon.worker`` must actually start the loops."""
+    ran: list[str] = []
+
+    class FakeDaemon:
+        """Records that the daemon was asked to run."""
+
+        def run(self) -> None:
+            ran.append("run")
+
+    monkeypatch.setattr(worker, "build_daemon", lambda: FakeDaemon())
+
+    worker.main()
+
+    assert ran == ["run"]
+
+
+def test_main_silences_the_httpx_request_log(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The Telegram request URL carries the bot token, so it must not be logged."""
+
+    class FakeDaemon:
+        """Records that the daemon was asked to run."""
+
+        def run(self) -> None:
+            """Do nothing."""
+
+    monkeypatch.setattr(worker, "build_daemon", lambda: FakeDaemon())
+    monkeypatch.setattr(logging.getLogger("httpx"), "setLevel", lambda level: None)
+    monkeypatch.setattr(logging.getLogger("httpcore"), "setLevel", lambda level: None)
+
+    levels: list[tuple[str, int]] = []
+    original = logging.getLogger
+
+    def recording_get_logger(name: str = "") -> logging.Logger:
+        logger = original(name)
+        if name in ("httpx", "httpcore"):
+            logger.setLevel = lambda level, _name=name: levels.append((_name, level))  # type: ignore[method-assign]
+        return logger
+
+    monkeypatch.setattr(logging, "getLogger", recording_get_logger)
+
+    worker.main()
+
+    assert levels == [("httpx", logging.WARNING), ("httpcore", logging.WARNING)]

@@ -76,6 +76,7 @@ include = [
     "/CONTRIBUTING.md",
     "/Docker_Watch_Project_Plan.pdf",
     "/Docker_Watch_Build_Guide_Bangla.pdf",
+    "/Docker_Watch_Guide.pdf",
 ]
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A single guide covers the Discord setup, the live alert test, the demo
+  preparation and the PyPI release, replacing the separate test guide.
 - The project plan and the Bangla build guide are published in the repository
   and linked from the README.
 

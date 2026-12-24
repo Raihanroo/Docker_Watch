@@ -185,6 +185,7 @@ pre-commit install
 | --- | --- |
 | [Docker_Watch_Project_Plan.pdf](Docker_Watch_Project_Plan.pdf) | The project plan: goals, architecture and the layered design of the tool. |
 | [Docker_Watch_Build_Guide_Bangla.pdf](Docker_Watch_Build_Guide_Bangla.pdf) | The build guide in Bangla, covering the environment setup and running the tool. |
+| [Docker_Watch_Guide.pdf](Docker_Watch_Guide.pdf) | The complete guide: Discord setup, live alert test, demo preparation and PyPI release. |
 
 ---
 

@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `dwatch daemon start` now actually runs the watcher: the worker module had no
+  entry point, so the background process started and exited immediately without
+  detecting anything or sending an alert.
+- The daemon log no longer contains the Telegram bot token, which `httpx` wrote
+  inside every request URL.
 - Unhealthy containers are detected from real Docker events.
 - An alert is sent when auto-heal gives up.
 - Containers stopped with `docker stop` or restarted are no longer treated as crashes.

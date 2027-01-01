@@ -102,11 +102,27 @@ def _is_zombie(pid: int) -> bool:
     try:
         stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
     except OSError:
-        return False
+        return _is_zombie_from_ps(pid)
     try:
         return stat.rsplit(")", 1)[1].split()[0] == "Z"
     except (IndexError, ValueError):
         return False
+
+
+def _is_zombie_from_ps(pid: int) -> bool:
+    """Return True when ``ps`` reports an unreaped process state."""
+    try:
+        output = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            ["/bin/ps", "-p", str(pid), "-o", "stat="],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        logger.debug("Could not query the process state", exc_info=True)
+        return False
+    return output.stdout.strip().startswith("Z")
 
 
 def _is_running_windows(pid: int) -> bool:

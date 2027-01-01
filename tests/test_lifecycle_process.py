@@ -99,6 +99,19 @@ def test_pid_reuse_cannot_stop_an_unrelated_process(
     assert not pid_file.exists()
 
 
+def test_ps_reports_an_unreaped_process_as_a_zombie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_run(arguments: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        """Return the zombie state reported by macOS ps."""
+        del kwargs
+        return subprocess.CompletedProcess(arguments, 0, "Z+\n", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    assert lifecycle._is_zombie_from_ps(4242) is True
+
+
 def test_windows_termination_waits_for_the_process_to_exit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

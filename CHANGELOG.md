@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Container statistics are collected concurrently with a bounded worker pool,
+  keeping dashboard and daemon refreshes responsive on hosts with many containers.
+- `dwatch history` accepts the `--24h` and `--7d` period aliases from the project
+  plan in addition to `--days N`.
+
+- An opt-in live Docker end-to-end suite covers stats, threshold polling, log
+  filtering, event streaming, startup reconciliation, health checks, auditing
+  and healing against a real daemon.
+- CI runs the quality gates on Windows and macOS as well as Ubuntu, and runs
+  the live Docker suite on Ubuntu.
+- The release workflow calls the full CI workflow and cannot publish until all
+  quality, dependency, secret and live Docker jobs pass.
+- The release workflow verifies that the tag, `pyproject.toml` version and
+  package `__version__` agree, and that the wheel contains `py.typed`.
+- Runtime directories and files use owner-only POSIX permissions where the
+  platform supports them.
+
+- The daemon reconciles crashes and unhealthy containers that already existed
+  when it started.
+- The auto-heal budget is durable and resets after the configured stable period.
+- Failed notification deliveries are queued per channel and retried with
+  exponential backoff.
+- History retention and row limits keep the SQLite database bounded.
+- The daemon PID file stores a process identity token, preventing a stale PID
+  from targeting an unrelated process.
+- Daemon startup reports success only after the worker validates Docker and
+  completes startup reconciliation.
+- Daemon logs rotate at 5 MiB and retain two previous generations.
+
 - A single guide covers the Discord setup, the live alert test, the demo
   preparation and the PyPI release, replacing the separate test guide.
 - The project plan and the Bangla build guide are published in the repository
@@ -26,6 +55,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the deprecation warning on every run.
 
 ### Fixed
+
+- Alert, storage and notification failures no longer terminate the daemon's
+  polling loop.
+- Graceful and forced daemon termination is verified before success is reported.
+- Heal delays can be interrupted during daemon shutdown.
+- Repeated resource breaches are not duplicated in history during cooldown.
+- `dwatch logs --all --follow` streams every line instead of applying the error
+  filter.
+- Foreground daemon mode configures logging and suppresses credential-bearing
+  HTTP request URLs.
 
 - `dwatch daemon start` now actually runs the watcher: the worker module had no
   entry point, so the background process started and exited immediately without

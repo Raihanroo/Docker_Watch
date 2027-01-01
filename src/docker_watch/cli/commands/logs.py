@@ -20,21 +20,22 @@ def logs(
 
     try:
         if follow:
-            for line in scanner.follow_errors(container):
+            lines = scanner.follow_errors(container) if errors else docker.stream_logs(container)
+            for line in lines:
                 typer.echo(line)
             return
 
-        lines = (
+        history = (
             scanner.error_lines(container, tail=tail)
             if errors
             else docker.read_logs(container, tail=tail)
         )
 
-        if not lines:
+        if not history:
             typer.echo("No matching log lines found.")
             return
 
-        for line in lines:
+        for line in history:
             typer.echo(line)
     except Exception as exc:
         fail(str(exc))

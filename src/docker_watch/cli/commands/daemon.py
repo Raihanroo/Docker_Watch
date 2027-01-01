@@ -5,7 +5,7 @@ from __future__ import annotations
 import typer
 
 from docker_watch.daemon import lifecycle
-from docker_watch.daemon.worker import build_daemon
+from docker_watch.daemon.worker import build_daemon, configure_logging
 
 app = typer.Typer(help="Manage the background watcher.")
 
@@ -33,4 +33,5 @@ def daemon_status() -> None:
 
 def daemon_run() -> None:
     """Run the daemon in the foreground, for use with systemd or during debugging."""
+    configure_logging()
     build_daemon().run()

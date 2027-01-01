@@ -25,6 +25,12 @@ bandit -r src         # security scan
 pytest -q             # tests and coverage
 ```
 
+The live Docker end-to-end suite is opt-in and needs a reachable daemon:
+
+```bash
+DWATCH_LIVE_DOCKER=1 pytest -q -m live_docker --no-cov
+```
+
 Or let the hooks do it:
 
 ```bash

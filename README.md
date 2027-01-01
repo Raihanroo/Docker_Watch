@@ -35,6 +35,8 @@ immediately, from the terminal or their phone, and pay nothing for it.
 | `dwatch logs <container> --errors` | Only the error lines from a container log |
 | `dwatch doctor` | Audit for dangling images, root containers, missing healthchecks |
 | `dwatch history --days 7` | Crashes and resource spikes recorded over a period |
+| `dwatch history --24h` / `--7d` | History for the last day or week |
+| `dwatch history --container web --kind crash` | History filtered by container and event kind |
 | `dwatch init` | Write a validated default configuration file |
 | `dwatch daemon start` | Start the background watcher |
 | `dwatch daemon stop` | Stop the background watcher |
@@ -101,6 +103,9 @@ poll_seconds: 10
 auto_heal: false
 max_restarts: 3
 heal_delay_seconds: 10
+heal_reset_minutes: 30
+history_retention_days: 30
+history_max_rows: 5000
 
 notify:
   telegram:
@@ -115,6 +120,12 @@ file safe to commit. The file is validated when it is read: a mistake produces a
 clear message instead of a crash later.
 
 The tool works with no configuration file at all.
+
+The restart budget is stored in SQLite, so it survives a daemon restart and is
+cleared only after the container stays healthy for `heal_reset_minutes`.
+History is bounded by both age and row count. Failed Telegram or Discord
+deliveries are queued and retried with exponential backoff, independently for
+each channel.
 
 ---
 
@@ -170,6 +181,17 @@ pytest -q             # tests
 ```
 
 Every one of these runs in CI on every push, across Python 3.10 to 3.13.
+CI also runs Python 3.12 on Windows and macOS, plus an opt-in live Docker
+end-to-end suite on Ubuntu.
+
+Run the live Docker suite locally with:
+
+```bash
+DWATCH_LIVE_DOCKER=1 pytest -q -m live_docker --no-cov
+```
+
+The suite creates only containers carrying the `dwatch-e2e=true` label and
+removes them after each test.
 
 Install the git hooks once so the same checks run before each commit:
 

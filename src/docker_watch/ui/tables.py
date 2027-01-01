@@ -33,7 +33,7 @@ def render_audit(findings: list[AuditFinding]) -> None:
     Console().print(table)
 
 
-def render_history(rows: list[dict[str, Any]], days: int) -> None:
+def render_history(rows: list[dict[str, Any]], days: int, limit: int | None = None) -> None:
     """Render the recorded events as a table."""
     table = Table(title=f"History (last {days} day(s))")
     table.add_column("Time", no_wrap=True)
@@ -51,5 +51,9 @@ def render_history(rows: list[dict[str, Any]], days: int) -> None:
                 str(row.get("kind", "")),
                 str(row.get("detail", "")),
             )
+    if limit is not None and len(rows) >= limit:
+        table.caption = (
+            f"Showing the newest {limit} events. Narrow the period or filters to see more."
+        )
 
     Console().print(table)

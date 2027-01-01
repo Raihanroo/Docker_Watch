@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from docker_watch.config.models import Config
@@ -33,16 +34,31 @@ class HealOutcome:
 class Healer:
     """Restarts unhealthy containers within a configured budget."""
 
-    def __init__(self, config: Config, docker: DockerPort, store: EventStorePort) -> None:
+    def __init__(
+        self,
+        config: Config,
+        docker: DockerPort,
+        store: EventStorePort,
+        *,
+        wait: Callable[[float], bool] | None = None,
+    ) -> None:
         """Create the healer with its collaborators."""
         self._config = config
         self._docker = docker
         self._store = store
-        self._attempts: dict[str, int] = {}
+        self._wait = wait or _uninterruptible_wait
 
     def attempts(self, container: str) -> int:
         """Return the number of restarts already performed for a container."""
-        return self._attempts.get(container, 0)
+        return self._store.heal_attempts(container)
+
+    def reset_if_stable(self, container: str) -> None:
+        """Clear the budget once a container has stayed healthy long enough."""
+        last = self._store.last_heal_attempt_at(container)
+        if last is None:
+            return
+        if time.time() - last >= self._config.heal_reset_minutes * 60:
+            self._store.reset_heal_attempts(container)
 
     def heal(self, container: str, kind: EventKind) -> HealOutcome:
         """Attempt to restart a container when it is eligible and allowed."""
@@ -64,8 +80,8 @@ class Healer:
                 gave_up=True,
             )
 
-        if self._config.heal_delay_seconds:
-            time.sleep(self._config.heal_delay_seconds)
+        if self._config.heal_delay_seconds and self._wait(self._config.heal_delay_seconds):
+            return HealOutcome(restarted=False, attempt=used, reason="shutdown requested")
 
         try:
             self._docker.restart(container)
@@ -74,6 +90,12 @@ class Healer:
             return HealOutcome(restarted=False, attempt=used, reason=f"restart failed: {exc}")
 
         attempt = used + 1
-        self._attempts[container] = attempt
+        attempt = self._store.increment_heal_attempt(container, int(time.time()))
         self._store.record_event(container, EventKind.AUTO_RESTART.value, f"attempt {attempt}")
         return HealOutcome(restarted=True, attempt=attempt, reason="restarted")
+
+
+def _uninterruptible_wait(seconds: float) -> bool:
+    """Wait for the configured delay without a shutdown signal."""
+    time.sleep(seconds)
+    return False

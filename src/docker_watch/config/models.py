@@ -7,7 +7,6 @@ expands ``${VAR}`` placeholders so that a file can be committed safely.
 
 from __future__ import annotations
 
-import logging
 import os
 import re
 from pathlib import Path
@@ -17,8 +16,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from docker_watch.domain.models import Threshold
-
-logger = logging.getLogger(__name__)
+from docker_watch.security.runtime import ensure_private_directory, restrict_file
 
 CONFIG_DIR_NAME = ".docker-watch"
 CONFIG_FILE_NAME = "config.yaml"
@@ -96,6 +94,9 @@ class Config(BaseModel):
     auto_heal: bool = False
     max_restarts: int = Field(default=3, ge=1, le=10)
     heal_delay_seconds: int = Field(default=10, ge=0, le=300)
+    heal_reset_minutes: int = Field(default=30, ge=1, le=1440)
+    history_retention_days: int = Field(default=30, ge=1, le=3650)
+    history_max_rows: int = Field(default=5000, ge=1, le=100000)
     notify: NotifySettings = Field(default_factory=NotifySettings)
 
     @property
@@ -131,6 +132,9 @@ poll_seconds: 10
 auto_heal: false
 max_restarts: 3
 heal_delay_seconds: 10
+heal_reset_minutes: 30
+history_retention_days: 30
+history_max_rows: 5000
 
 notify:
   telegram:
@@ -191,24 +195,14 @@ def load_config(path: Path | None = None) -> Config:
 def write_default_config(path: Path | None = None, force: bool = False) -> Path:
     """Create the default configuration file and return its path."""
     target = path or config_path()
-    target.parent.mkdir(parents=True, exist_ok=True)
+    ensure_private_directory(target.parent)
 
     if target.exists() and not force:
         raise SystemExit(f"{target} already exists. Use --force to overwrite it.")
 
     target.write_text(DEFAULT_YAML, encoding="utf-8")
-    _restrict_permissions(target)
+    restrict_file(target)
     return target
-
-
-def _restrict_permissions(path: Path) -> None:
-    """Best-effort tightening of file permissions on POSIX systems."""
-    if os.name != "posix":
-        return
-    try:
-        path.chmod(0o600)
-    except OSError:
-        logger.debug("Could not tighten permissions on %s", path, exc_info=True)
 
 
 def _format_validation_error(error: ValidationError) -> str:
@@ -241,6 +235,9 @@ def redacted_config(config: Config) -> dict[str, Any]:
         "auto_heal": config.auto_heal,
         "max_restarts": config.max_restarts,
         "heal_delay_seconds": config.heal_delay_seconds,
+        "heal_reset_minutes": config.heal_reset_minutes,
+        "history_retention_days": config.history_retention_days,
+        "history_max_rows": config.history_max_rows,
         "notify": notify,
     }
 

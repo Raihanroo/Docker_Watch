@@ -97,3 +97,37 @@ def test_failed_restart_is_reported() -> None:
 
     assert outcome.restarted is False
     assert "restart failed" in outcome.reason
+
+
+def test_budget_survives_a_new_healer_instance() -> None:
+    docker, store = FakeDocker(), FakeStore()
+    make_healer(docker, store, max_restarts=1).heal("web", EventKind.CRASH)
+
+    outcome = make_healer(docker, store, max_restarts=1).heal("web", EventKind.CRASH)
+
+    assert outcome.restarted is False
+    assert outcome.gave_up is True
+    assert docker.restarted == ["web"]
+
+
+def test_budget_is_reset_after_the_container_stays_stable() -> None:
+    docker, store = FakeDocker(), FakeStore()
+    healer = make_healer(docker, store, max_restarts=1)
+    healer.heal("web", EventKind.CRASH)
+    store.heal_states["web"] = (1, 1)
+
+    healer.reset_if_stable("web")
+
+    assert healer.attempts("web") == 0
+
+
+def test_shutdown_interrupts_the_heal_delay() -> None:
+    docker, store = FakeDocker(), FakeStore()
+    config = Config(auto_heal=True, heal_delay_seconds=30)
+    healer = Healer(config, docker, store, wait=lambda seconds: True)
+
+    outcome = healer.heal("web", EventKind.CRASH)
+
+    assert outcome.restarted is False
+    assert outcome.reason == "shutdown requested"
+    assert docker.restarted == []

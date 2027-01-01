@@ -12,7 +12,7 @@ from docker_watch.application.healing import Healer
 from docker_watch.config.models import Config
 from docker_watch.daemon import worker
 from docker_watch.daemon.worker import Daemon, build_daemon
-from docker_watch.domain.models import ContainerStat, ContainerState, HealthStatus
+from docker_watch.domain.models import ContainerStat, ContainerState, EventKind, HealthStatus
 from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 
@@ -92,6 +92,62 @@ def test_a_failing_poll_is_survived(monkeypatch: pytest.MonkeyPatch) -> None:
     assert notifier.messages == []
 
 
+def test_an_alert_failure_does_not_escape_the_poll_loop() -> None:
+    docker = FakeDocker(stats=[make_stat("web", 95.0, 10.0)])
+    store, notifier = FakeStore(), FakeNotifier()
+    daemon = build(docker, store, notifier)
+
+    def boom(*args: Any, **kwargs: Any) -> Any:
+        """Simulate a storage or delivery failure."""
+        del args, kwargs
+        raise RuntimeError("database is locked")
+
+    daemon._alerts.handle = boom  # type: ignore[method-assign]
+
+    daemon._poll_once()
+
+    assert daemon._stop.is_set() is False
+
+
+def test_startup_reconciliation_handles_existing_problems() -> None:
+    from docker_watch.domain.models import ContainerEvent
+
+    docker = FakeDocker()
+    docker.problems = [
+        ContainerEvent(container="web", kind=EventKind.CRASH, detail="exited with code 1")
+    ]
+    store, notifier = FakeStore(), FakeNotifier()
+    daemon = build(docker, store, notifier)
+
+    daemon.reconcile()
+
+    assert len(notifier.messages) == 1
+
+
+def test_startup_reconciliation_survives_a_docker_failure() -> None:
+    class Broken(FakeDocker):
+        def list_problem_events(self) -> Any:
+            """Fail the startup scan."""
+            raise RuntimeError("docker went away")
+
+    daemon = build(Broken(), FakeStore(), FakeNotifier())
+
+    daemon.reconcile()
+
+    assert daemon._stop.is_set() is False
+
+
+def test_repeated_breaches_are_not_repeated_in_history() -> None:
+    docker = FakeDocker(stats=[make_stat("web", 95.0, 10.0)])
+    store, notifier = FakeStore(), FakeNotifier()
+    daemon = build(docker, store, notifier)
+
+    daemon._poll_once()
+    daemon._poll_once()
+
+    assert len(store.events) == 1
+
+
 def test_the_event_loop_stops_when_asked() -> None:
     docker = FakeDocker(events=[])
     store, notifier = FakeStore(), FakeNotifier()
@@ -141,6 +197,14 @@ def test_main_runs_the_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
     class FakeDaemon:
         """Records that the daemon was asked to run."""
 
+        def prepare(self) -> None:
+            """Record readiness preparation."""
+            ran.append("prepare")
+
+        def reconcile(self) -> None:
+            """Record startup reconciliation."""
+            ran.append("reconcile")
+
         def run(self) -> None:
             ran.append("run")
 
@@ -148,7 +212,7 @@ def test_main_runs_the_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
 
     worker.main()
 
-    assert ran == ["run"]
+    assert ran == ["prepare", "reconcile", "run"]
 
 
 def test_main_silences_the_httpx_request_log(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -156,6 +220,12 @@ def test_main_silences_the_httpx_request_log(monkeypatch: pytest.MonkeyPatch) ->
 
     class FakeDaemon:
         """Records that the daemon was asked to run."""
+
+        def prepare(self) -> None:
+            """Do nothing."""
+
+        def reconcile(self) -> None:
+            """Do nothing."""
 
         def run(self) -> None:
             """Do nothing."""

@@ -5,6 +5,7 @@ from __future__ import annotations
 from docker_watch.application.alerting import AlertService
 from docker_watch.config.models import Config
 from docker_watch.domain.models import EventKind
+from docker_watch.ports.protocols import NotificationResult
 from tests.conftest import FakeDocker, FakeNotifier, FakeStore
 
 
@@ -124,3 +125,44 @@ def test_message_never_leaks_a_token() -> None:
     service.handle("web", EventKind.CRASH, "exit 137")
 
     assert "abcdefghijklmnopqrstuvwxyz" not in notifier.messages[0]
+
+
+def test_a_failed_channel_is_queued_while_another_succeeds() -> None:
+    store, notifier = FakeStore(), FakeNotifier()
+    notifier.channel_results = {"test": True}
+    notifier.channels = lambda: ["telegram", "discord"]  # type: ignore[method-assign]
+    notifier.send_all = lambda message, channels=None: [  # type: ignore[method-assign]
+        NotificationResult(True, "telegram"),
+        NotificationResult(False, "discord"),
+    ]
+    service = make_service(store, notifier)
+
+    outcome = service.handle("web", EventKind.CRASH, "exit 137")
+
+    assert outcome.alerted is True
+    assert [item["channel"] for item in store.notifications] == ["discord"]
+
+
+def test_a_queued_notification_is_retried_without_cooldown() -> None:
+    store, notifier = FakeStore(), FakeNotifier(succeed=False)
+    service = make_service(store, notifier)
+    service.handle("web", EventKind.CRASH, "exit 137")
+    store.notifications[0]["due_at"] = 0
+    notifier.succeed = True
+
+    assert service.retry_notifications() == 1
+    assert store.notifications == []
+    assert len(store.alerts) == 1
+
+
+def test_a_pending_channel_is_not_sent_again_before_its_retry() -> None:
+    store, notifier = FakeStore(), FakeNotifier(succeed=False)
+    service = make_service(store, notifier)
+    service.handle("web", EventKind.CRASH, "exit 137")
+    notifier.messages.clear()
+
+    outcome = service.handle("web", EventKind.CRASH, "exit 137")
+
+    assert outcome.reason == "cooldown"
+    assert notifier.messages == []
+    assert len(store.notifications) == 1

@@ -6,6 +6,7 @@ without a running engine.
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import pytest
@@ -13,7 +14,7 @@ from docker.errors import DockerException
 
 from docker_watch.adapters import docker_adapter
 from docker_watch.adapters.docker_adapter import DockerAdapter, DockerUnavailableError
-from docker_watch.domain.models import ContainerState, HealthStatus
+from docker_watch.domain.models import ContainerState, EventKind, HealthStatus
 
 
 class FakeState:
@@ -30,7 +31,13 @@ class FakeState:
         self.short_id = "abc123"
         self.status = status
         self._stats = stats or {}
-        self.attrs = {"State": {"Health": {"Status": health} if health else {}}}
+        self.attrs = {
+            "State": {
+                "Status": status,
+                "ExitCode": 0,
+                "Health": {"Status": health} if health else {},
+            }
+        }
 
     def stats(self, stream: bool = False) -> dict[str, Any]:
         """Return the configured stats payload."""
@@ -47,8 +54,9 @@ class FakeContainerCollection:
     def __init__(self, containers: list[FakeState]) -> None:
         self._containers = containers
 
-    def list(self) -> list[FakeState]:
+    def list(self, **kwargs: Any) -> list[FakeState]:
         """Return the configured containers."""
+        del kwargs
         return self._containers
 
 
@@ -91,6 +99,23 @@ def test_list_stats_returns_one_entry_per_container() -> None:
     stats = adapter.list_stats()
 
     assert len(stats) == 2
+    assert {stat.name for stat in stats} == {"web", "api"}
+
+
+def test_container_stats_are_collected_in_parallel() -> None:
+    entered = threading.Barrier(2)
+
+    class Blocking(FakeState):
+        def stats(self, stream: bool = False) -> dict[str, Any]:
+            """Wait until both requests are active to prove parallel collection."""
+            del stream
+            entered.wait(timeout=2)
+            return self._stats
+
+    adapter = DockerAdapter(client=FakeClient([Blocking("web"), Blocking("api")]))
+
+    stats = adapter.list_stats()
+
     assert {stat.name for stat in stats} == {"web", "api"}
 
 
@@ -156,6 +181,43 @@ def test_a_failing_container_is_skipped() -> None:
 def test_no_containers_yields_no_stats() -> None:
     adapter = DockerAdapter(client=FakeClient([]))
     assert adapter.list_stats() == []
+
+
+def test_existing_crashes_are_reconciled() -> None:
+    crashed = FakeState("web", status="exited", health=None)
+    crashed.attrs["State"]["ExitCode"] = 137
+    adapter = DockerAdapter(client=FakeClient([crashed]))
+
+    problems = adapter.list_problem_events()
+
+    assert len(problems) == 1
+    assert problems[0].kind is EventKind.CRASH
+    assert problems[0].exit_code == 137
+
+
+def test_existing_unhealthy_containers_are_reconciled() -> None:
+    adapter = DockerAdapter(client=FakeClient([FakeState("web", health="unhealthy")]))
+
+    problems = adapter.list_problem_events()
+
+    assert [problem.kind for problem in problems] == [EventKind.UNHEALTHY]
+
+
+def test_clean_containers_are_not_reconciled() -> None:
+    adapter = DockerAdapter(client=FakeClient([FakeState("web")]))
+
+    assert adapter.list_problem_events() == []
+
+
+def test_a_broken_container_is_skipped_during_reconciliation() -> None:
+    class Broken(FakeState):
+        def reload(self) -> None:
+            """Fail as happens when a container vanishes."""
+            raise RuntimeError("container gone")
+
+    adapter = DockerAdapter(client=FakeClient([Broken("gone"), FakeState("web")]))
+
+    assert adapter.list_problem_events() == []
 
 
 def test_is_available_is_true_for_a_reachable_client() -> None:

@@ -9,12 +9,19 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 from docker import from_env
 from docker.errors import DockerException
 
-from docker_watch.domain.models import ContainerStat, ContainerState, HealthStatus
+from docker_watch.domain.models import (
+    ContainerEvent,
+    ContainerStat,
+    ContainerState,
+    EventKind,
+    HealthStatus,
+)
 from docker_watch.domain.stats import calculate_cpu_percent, calculate_memory, calculate_network
 from docker_watch.ports.protocols import EventPayload
 
@@ -22,6 +29,12 @@ if TYPE_CHECKING:
     from docker import DockerClient
 
 logger = logging.getLogger(__name__)
+
+#: Upper bound for concurrent Docker stats requests during one snapshot.
+STATS_MAX_WORKERS = 8
+
+#: Smallest container count for which a worker pool is worthwhile.
+STATS_PARALLEL_MINIMUM = 2
 
 _STATE_MAP: dict[str, ContainerState] = {
     "running": ContainerState.RUNNING,
@@ -81,7 +94,13 @@ class DockerAdapter:
         """Return a resource snapshot for every running container."""
         client = self._get_client()
         containers = client.containers.list()
-        return [stat for stat in map(self._stat_for, containers) if stat is not None]
+        if len(containers) < STATS_PARALLEL_MINIMUM:
+            return [stat for stat in map(self._stat_for, containers) if stat is not None]
+
+        workers = min(STATS_MAX_WORKERS, len(containers))
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="dwatch-stats") as pool:
+            stats = pool.map(self._stat_for, containers)
+            return [stat for stat in stats if stat is not None]
 
     def _stat_for(self, container: Any) -> ContainerStat | None:
         """Build a stat for one container, or None when it disappeared."""
@@ -136,6 +155,39 @@ class DockerAdapter:
         for event in client.events(decode=True, filters=filters):
             if isinstance(event, dict):
                 yield event
+
+    def list_problem_events(self) -> list[ContainerEvent]:
+        """Return non-zero exits and unhealthy containers already on the engine."""
+        problems: list[ContainerEvent] = []
+        for container in self._get_client().containers.list(all=True):
+            try:
+                container.reload()
+                state = (container.attrs or {}).get("State") or {}
+                status = str(state.get("Status") or container.status or "").lower()
+                exit_code = state.get("ExitCode")
+                health = _map_health(state)
+            except Exception:
+                logger.debug("Skipping container during startup reconciliation", exc_info=True)
+                continue
+
+            if status == ContainerState.EXITED.value and isinstance(exit_code, int) and exit_code:
+                problems.append(
+                    ContainerEvent(
+                        container=container.name,
+                        kind=EventKind.CRASH,
+                        detail=f"Container exited with code {exit_code}",
+                        exit_code=exit_code,
+                    )
+                )
+            elif status == ContainerState.RUNNING.value and health is HealthStatus.UNHEALTHY:
+                problems.append(
+                    ContainerEvent(
+                        container=container.name,
+                        kind=EventKind.UNHEALTHY,
+                        detail="Healthcheck reported the container as unhealthy",
+                    )
+                )
+        return problems
 
     def restart(self, container: str) -> None:
         """Restart a container by name."""

@@ -28,7 +28,9 @@ def build(docker: FakeDocker, notifier: FakeNotifier, grace: float = 0.0, **opti
 
 def settle(daemon: Daemon) -> None:
     """Wait for the delayed crash handlers to finish."""
-    for timer in list(daemon._pending.values()):
+    with daemon._state_guard:
+        timers = list(daemon._pending.values())
+    for timer in timers:
         timer.join()
 
 
@@ -76,3 +78,52 @@ def test_the_stream_is_reopened_after_it_breaks() -> None:
     daemon = build(docker, FakeNotifier())
     daemon._watch_events()
     assert docker.calls == 2
+
+
+def test_a_completed_timer_is_removed_from_pending() -> None:
+    daemon = build(FakeDocker(), FakeNotifier(), grace=0.01)
+
+    daemon._process_event(event("die", exitCode="1"))
+    settle(daemon)
+
+    assert daemon._pending == {}
+
+
+def test_destroy_forgets_container_state() -> None:
+    daemon = build(FakeDocker(), FakeNotifier(), grace=0.2)
+    daemon._process_event(event("die", exitCode="1"))
+
+    daemon._process_event(event("destroy"))
+
+    assert daemon._pending == {}
+    assert daemon._stopped_at == {}
+    assert "web" not in daemon._container_locks
+
+
+def test_shutdown_cancels_pending_timers_and_clears_state() -> None:
+    notifier = FakeNotifier()
+    daemon = build(FakeDocker(), notifier, grace=5.0, auto_heal=True)
+    daemon._process_event(event("die", exitCode="137"))
+    daemon.request_stop()
+
+    daemon._clear_pending()
+    daemon._clear_state()
+
+    assert daemon._pending == {}
+    assert daemon._stopped_at == {}
+    assert daemon._container_locks == {}
+    assert notifier.messages == []
+
+
+def test_a_stop_cancels_only_the_matching_container_timer() -> None:
+    notifier = FakeNotifier()
+    daemon = build(FakeDocker(), notifier, grace=0.2)
+    daemon._process_event(event("die", exitCode="1"))
+    daemon._process_event(
+        {"Action": "die", "Actor": {"Attributes": {"name": "api", "exitCode": "1"}}}
+    )
+
+    daemon._process_event(event("stop"))
+    settle(daemon)
+
+    assert notifier.messages == ["[CONTAINER CRASHED] api\nContainer exited with code 1"]

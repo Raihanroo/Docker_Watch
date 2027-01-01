@@ -188,6 +188,9 @@ addopts = [
     "--cov-fail-under=85",
 ]
 filterwarnings = ["error"]
+markers = [
+    "live_docker: requires a reachable Docker daemon and is opt-in",
+]
 
 [tool.coverage.run]
 source = ["docker_watch"]

@@ -27,6 +27,13 @@ immediately, from the terminal or their phone, and pay nothing for it.
 
 ---
 
+## Demo
+
+![dwatch top showing three disposable containers](docs/demo.svg)
+
+The image is a captured `dwatch top` render using only disposable containers labelled
+`dwatch-e2e=true`; it contains no host names, tokens, webhook URLs or chat IDs.
+
 ## Commands
 
 | Command | What it does |

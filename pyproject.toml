@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "docker-watch"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lightweight CLI and daemon to monitor, alert and auto-heal Docker containers"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -72,6 +72,7 @@ include = [
     "/README.md",
     "/LICENSE",
     "/CHANGELOG.md",
+    "/docs",
     "/SECURITY.md",
     "/CONTRIBUTING.md",
     "/Docker_Watch_Project_Plan.pdf",
@@ -131,7 +132,13 @@ ignore = [
 ]
 "src/docker_watch/cli/*" = ["T20"]  # CLI legitimately prints
 "src/docker_watch/ui/*" = ["T20"]
-"scripts/*" = ["T20", "S105", "S106"]  # standalone tooling: prints results, uses fake tokens
+"scripts/*" = [
+    "T20",
+    "S105",
+    "S106",
+    "RUF001",  # guide prose intentionally uses typographic punctuation
+    "E501",  # reportlab layout strings stay readable as complete sentences
+]  # standalone tooling: prints results, uses fake tokens
 
 [tool.ruff.lint.isort]
 known-first-party = ["docker_watch", "tests"]

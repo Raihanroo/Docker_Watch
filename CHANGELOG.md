@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2027-01-01
 
 ### Added
 
@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keeping dashboard and daemon refreshes responsive on hosts with many containers.
 - `dwatch history` accepts the `--24h` and `--7d` period aliases from the project
   plan in addition to `--days N`.
+- The README includes a compact `dwatch top` demo image generated from disposable
+  containers, and the source distribution includes the image it references.
 
 - An opt-in live Docker end-to-end suite covers stats, threshold polling, log
   filtering, event streaming, startup reconciliation, health checks, auditing
@@ -77,6 +79,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The daemon reopens the Docker event stream when it breaks.
 - Quoted token, API-key, password and secret assignments are fully redacted
   without consuming their closing quote.
+- Daemon termination detects an unreaped process on macOS through `ps`, so a
+  stopped worker is no longer reported as still running.
+- CI uses a currently supported macOS runner and completes the distribution build
+  after every Ubuntu, Windows, macOS, live Docker, audit and secret-scan gate.
 
 ## [0.1.0] - 2026-12-10
 
@@ -127,4 +133,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of a substring list, so documented environment variable names are
   no longer reported as leaked credentials.
 
+[0.2.0]: https://github.com/Raihanroo/Docker_Watch/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Raihanroo/Docker_Watch/releases/tag/v0.1.0
